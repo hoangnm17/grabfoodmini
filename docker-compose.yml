@@ -2,6 +2,26 @@ version: "3.8"
 
 services:
 
+  # ─── SQL Server Database ───────────────────────────────────────────────────────
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: grabfood_mssql
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=MyPass@word
+      - MSSQL_PID=Developer
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "MyPass@word" -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # ─── MongoDB Database ─────────────────────────────────────────────────────────
   mongo:
     image: mongo:latest
     ports:
@@ -9,8 +29,10 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  # ─── Auth Service ──────────────────────────────────────────────────────────────
   auth-service:
     build: ./services/auth-service
+    container_name: grabfood_auth
     ports:
       - "3107:3000"
     volumes:
@@ -18,31 +40,49 @@ services:
       - /app/node_modules
     environment:
       - MONGO_URI=${MONGO_URI_AUTH}
+      - JWT_SECRET=${JWT_SECRET}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  # ─── Restaurant Service ─────────────────────────────────────────────────────────
+  restaurant-service:
+    build: ./services/restaurant-service
+    container_name: grabfood_restaurant
+    ports:
+      - "3001:3000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - DB_CONNECTION_STRING=Server=mssql,1433;Database=RestaurantDb;User Id=sa;Password=MyPass@word;TrustServerCertificate=True;Encrypt=False
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+  # ─── Order Service ─────────────────────────────────────────────────────────────
+  order-service:
+    build: ./services/order-service
+    container_name: grabfood_order
+    ports:
+      - "3002:3000"
+    environment:
+      - MONGO_URI=${MONGO_URI_ORDER}
+      - RESTAURANT_SERVICE_URL=${RESTAURANT_SERVICE_URL}
     depends_on:
       - mongo
+      - restaurant-service
 
-  # restaurant-service:
-  #   build: ./services/restaurant-service
-  #   ports:
-  #     - "3001:3000"
-
-  # payment-service:
-  #   build: ./services/payment-service
-  #   ports:
-  #     - "3003:3000"
-
-  # order-service:
-  #   build: ./services/order-service
-  #   ports:
-  #     - "3002:3000"
-  #   environment:
-  #     - MONGO_URI=${MONGO_URI_AUTH}
-  #     - RESTAURANT_SERVICE_URL=${RESTAURANT_SERVICE_URL}
-  #     - PAYMENT_SERVICE_URL=${PAYMENT_SERVICE_URL}
-  #   depends_on:
-  #     - mongo
-  #     - restaurant-service
-  #     - payment-service
+  # ─── User Service ──────────────────────────────────────────────────────────────
+  user-service:
+    build: ./services/user-service
+    container_name: grabfood_user
+    ports:
+      - "3003:3000"
+    environment:
+      - MONGO_URI=${MONGO_URI_USER}
+    depends_on:
+      mongo:
+        condition: service_healthy
 
 volumes:
+  mssql-data:
   mongo-data:
