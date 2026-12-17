@@ -1,0 +1,32 @@
+{
+  "exchange": "grabfood.events.v1",
+  "subscribers": {
+    "user-service": [
+      "IdentityRegistered"
+    ],
+    "auth-service": [
+      "UserProfileCreated"
+    ],
+    "restaurant-service": [
+      "OrderCreated",
+      "OrderConfirmed",
+      "OrderCancellationRequested",
+      "OrderCancelled"
+    ],
+    "order-service": [
+      "RestaurantOrderAccepted",
+      "RestaurantOrderRejected",
+      "PaymentSucceeded",
+      "PaymentFailed",
+      "PaymentUncertain",
+      "ReservationReleased",
+      "PaymentCompensated",
+      "PaymentCompensationPending"
+    ],
+    "payment-service": [
+      "RestaurantOrderAccepted",
+      "OrderCancellationRequested",
+      "OrderCancelled"
+    ]
+  }
+}
