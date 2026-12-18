@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'GrabFood.Messaging' Or '$(MSBuildProjectName)' == 'user-service' Or '$(MSBuildProjectName)' == 'restaurant-service' Or '$(MSBuildProjectName)' == 'order-service' Or '$(MSBuildProjectName)' == 'payment-service'">
+    <!-- Override vulnerable 9.0.4 transitively brought by design-time Roslyn/MSBuild. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+</Project>
