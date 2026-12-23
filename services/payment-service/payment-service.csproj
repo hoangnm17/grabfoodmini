@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>PaymentService</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../shared/GrabFood.Messaging/GrabFood.Messaging.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup Label="Architecture">
+    <Compile Remove="Domain/**/*.cs;Application/**/*.cs" />
+    <ProjectReference Include="Domain/PaymentService.Domain.csproj" />
+    <ProjectReference Include="Application/PaymentService.Application.csproj" />
+  </ItemGroup>
+</Project>
