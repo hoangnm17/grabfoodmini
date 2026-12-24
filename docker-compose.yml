@@ -1,88 +1,115 @@
-version: "3.8"
-
+x-dotnet-env: &dotnet-env
+  ASPNETCORE_URLS: http://+:3000
+  AUTO_MIGRATE: "true"
+  JWT_PUBLIC_KEY_FILE: /keys/jwt-public.pem
+  JWT_ISSUER: ${JWT_ISSUER:-grabfood-auth}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-grabfood-api}
+  RabbitMQ__Uri: amqp://${RABBITMQ_USER:?set RABBITMQ_USER}:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}@rabbitmq:5672/
+  RabbitMQ__Prefetch: "8"
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+  Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+x-dotnet: &dotnet
+  restart: unless-stopped
+  volumes: ["./.secrets/jwt-public.pem:/keys/jwt-public.pem:ro"]
+  depends_on:
+    mssql: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:3000/health/ready"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 30s
 services:
-
-  # ─── SQL Server Database ───────────────────────────────────────────────────────
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: grabfood_mssql
-    ports:
-      - "1433:1433"
     environment:
-      - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=MyPass@word
-      - MSSQL_PID=Developer
-    volumes:
-      - mssql-data:/var/opt/mssql
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}
+    ports: ["127.0.0.1:${SQL_PORT:-14333}:1433"]
+    volumes: ["mssql-data:/var/opt/mssql"]
     healthcheck:
-      test: /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "MyPass@word" -Q "SELECT 1" || exit 1
-      interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-
-  # ─── MongoDB Database ─────────────────────────────────────────────────────────
+      test: ["CMD-SHELL", '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" -b -o /dev/null']
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 15s
   mongo:
-    image: mongo:latest
-    ports:
-      - "27018:27017"
-    volumes:
-      - mongo-data:/data/db
-
-  # ─── Auth Service ──────────────────────────────────────────────────────────────
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:${MONGO_PORT:-27018}:27017"]
+    volumes: ["mongo-auth-rs-data:/data/db"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { rs.status() } catch(e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}) }; if (!db.hello().isWritablePrimary) quit(1)' > /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+  rabbitmq:
+    image: rabbitmq:4.3-management
+    hostname: ${RABBITMQ_HOSTNAME:-rabbitmq}
+    environment:
+      RABBITMQ_NODENAME: rabbit@${RABBITMQ_HOSTNAME:-rabbitmq}
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports: ["127.0.0.1:${RABBIT_PORT:-5672}:5672", "127.0.0.1:${RABBIT_UI_PORT:-15672}:15672"]
+    volumes: ["rabbit-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
   auth-service:
-    build: ./services/auth-service
-    container_name: grabfood_auth
-    ports:
-      - "3107:3000"
-    volumes:
-      - ./services/auth-service:/app
-      - /app/node_modules
+    build: { context: ., dockerfile: services/auth-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["127.0.0.1:${AUTH_PORT:-3107}:3000"]
+    volumes: ["./.secrets/jwt-private.pem:/keys/jwt-private.pem:ro", "./.secrets/jwt-public.pem:/keys/jwt-public.pem:ro"]
     environment:
-      - MONGO_URI=${MONGO_URI_AUTH}
-      - JWT_SECRET=${JWT_SECRET}
+      MONGO_URI: mongodb://mongo:27017/auth_db?replicaSet=rs0
+      RABBITMQ_URI: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      JWT_PRIVATE_KEY_FILE: /keys/jwt-private.pem
+      JWT_PUBLIC_KEY_FILE: /keys/jwt-public.pem
+      JWT_ISSUER: ${JWT_ISSUER:-grabfood-auth}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-grabfood-api}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
     depends_on:
-      mongo:
-        condition: service_healthy
-
-  # ─── Restaurant Service ─────────────────────────────────────────────────────────
-  restaurant-service:
-    build: ./services/restaurant-service
-    container_name: grabfood_restaurant
-    ports:
-      - "3001:3000"
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - DB_CONNECTION_STRING=Server=mssql,1433;Database=RestaurantDb;User Id=sa;Password=MyPass@word;TrustServerCertificate=True;Encrypt=False
-    depends_on:
-      mssql:
-        condition: service_healthy
-
-  # ─── Order Service ─────────────────────────────────────────────────────────────
-  order-service:
-    build: ./services/order-service
-    container_name: grabfood_order
-    ports:
-      - "3002:3000"
-    environment:
-      - MONGO_URI=${MONGO_URI_ORDER}
-      - RESTAURANT_SERVICE_URL=${RESTAURANT_SERVICE_URL}
-    depends_on:
-      - mongo
-      - restaurant-service
-
-  # ─── User Service ──────────────────────────────────────────────────────────────
+      mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
   user-service:
-    build: ./services/user-service
-    container_name: grabfood_user
-    ports:
-      - "3003:3000"
+    <<: *dotnet
+    build: { context: ., dockerfile: Dockerfile.dotnet, args: { SERVICE: user-service } }
+    ports: ["127.0.0.1:${USER_PORT:-3003}:3000"]
     environment:
-      - MONGO_URI=${MONGO_URI_USER}
-    depends_on:
-      mongo:
-        condition: service_healthy
-
+      <<: *dotnet-env
+      DB_CONNECTION_STRING: Server=mssql,1433;Database=GrabFoodUser;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True
+  restaurant-service:
+    <<: *dotnet
+    build: { context: ., dockerfile: Dockerfile.dotnet, args: { SERVICE: restaurant-service } }
+    ports: ["127.0.0.1:${RESTAURANT_PORT:-3001}:3000"]
+    environment:
+      <<: *dotnet-env
+      DB_CONNECTION_STRING: Server=mssql,1433;Database=RestaurantDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True
+  order-service:
+    <<: *dotnet
+    build: { context: ., dockerfile: Dockerfile.dotnet, args: { SERVICE: order-service } }
+    ports: ["127.0.0.1:${ORDER_PORT:-3002}:3000"]
+    environment:
+      <<: *dotnet-env
+      DB_CONNECTION_STRING: Server=mssql,1433;Database=GrabFoodOrder;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True
+  payment-service:
+    <<: *dotnet
+    build: { context: ., dockerfile: Dockerfile.dotnet, args: { SERVICE: payment-service } }
+    ports: ["127.0.0.1:${PAYMENT_PORT:-3004}:3000"]
+    environment:
+      <<: *dotnet-env
+      DB_CONNECTION_STRING: Server=mssql,1433;Database=GrabFoodPayment;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True
+      MOCK_CONTROL_ENABLED: ${MOCK_CONTROL_ENABLED:-false}
 volumes:
   mssql-data:
-  mongo-data:
+  mongo-auth-rs-data:
+  rabbit-data:

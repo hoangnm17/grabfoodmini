@@ -1,0 +1,60 @@
+<Solution>
+  <Folder Name="/Docs/">
+    <File Path="README.md" />
+    <File Path="docs/api.md" />
+    <File Path="docs/development.md" />
+    <File Path="docs/saga.md" />
+    <File Path="docs/operations.md" />
+    <File Path="docs/data-migration.md" />
+    <File Path="docs/migration-plan.md" />
+  </Folder>
+  <Folder Name="/Services/" />
+  <Folder Name="/Services/Auth/">
+    <File Path="services/auth-service/package.json" />
+    <File Path="services/auth-service/tsconfig.json" />
+    <File Path="services/auth-service/src/main.ts" />
+    <File Path="services/auth-service/src/interfaces/auth.controller.ts" />
+    <File Path="services/auth-service/src/domain/identity.ts" />
+    <File Path="services/auth-service/src/application/auth.service.ts" />
+    <File Path="services/auth-service/src/application/identity-store.ts" />
+    <File Path="services/auth-service/src/infrastructure/events.ts" />
+    <File Path="services/auth-service/src/infrastructure/mongo-store.ts" />
+    <File Path="services/auth-service/src/infrastructure/rabbit-worker.ts" />
+  </Folder>
+  <Folder Name="/Services/Order/">
+    <Project Path="services/order-service/order-service.csproj" />
+    <Project Path="services/order-service/Application/OrderService.Application.csproj" />
+    <Project Path="services/order-service/Domain/OrderService.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Services/Payment/">
+    <Project Path="services/payment-service/payment-service.csproj" />
+    <Project Path="services/payment-service/Application/PaymentService.Application.csproj" />
+    <Project Path="services/payment-service/Domain/PaymentService.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Services/Restaurant/">
+    <Project Path="services/restaurant-service/restaurant-service.csproj" />
+    <Project Path="services/restaurant-service/Application/RestaurantService.Application.csproj" />
+    <Project Path="services/restaurant-service/Domain/RestaurantService.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Services/User/">
+    <Project Path="services/user-service/user-service.csproj" />
+    <Project Path="services/user-service/Application/UserService.Application.csproj" />
+    <Project Path="services/user-service/Domain/UserService.Domain.csproj" />
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="shared/GrabFood.Contracts/GrabFood.Contracts.csproj" />
+    <Project Path="shared/GrabFood.Messaging/GrabFood.Messaging.csproj" />
+    <File Path="contracts/README.md" />
+    <File Path="contracts/event.schema.json" />
+    <File Path="contracts/topology.json" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="tests/DomainTests/DomainTests.csproj" />
+    <File Path="tests/contracts.test.cjs" />
+    <File Path="tests/integration.cjs" />
+    <File Path="tests/helpers.cjs" />
+  </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="tools/ProfileImport/ProfileImport.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,8 @@
+# Isolated integration project. Cached Mongo image is 8.2.6 on the development host;
+# override only for tests while production/local default stays Mongo 8.0 LTS.
+services:
+  mongo:
+    image: ${TEST_MONGO_IMAGE:-mongo:8.0}
+  payment-service:
+    environment:
+      MOCK_CONTROL_ENABLED: "true"

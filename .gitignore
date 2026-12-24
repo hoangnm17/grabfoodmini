@@ -1,58 +1,64 @@
-# =========================
-# Node modules
-# =========================
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# =========================
-# Environment variables
-# =========================
+# Local configuration and keys
 .env
 .env.*
 !.env.example
+.secrets/
+jwt-private*.pem
+*.key
+*.pfx
+*.p12
+appsettings.Local.json
+appsettings.*.local.json
+docker-compose.override.yml
+docker-compose.override.yaml
 
-# =========================
-# Logs
-# =========================
-logs/
-*.log
-
-# =========================
-# OS files
-# =========================
-.DS_Store
-Thumbs.db
-
-# =========================
-# Build / dist
-# =========================
+# Dependencies and build output
+node_modules/
+.npm/
+*.tsbuildinfo
+bin/
+obj/
 dist/
 build/
+*.binlog
+*.nupkg
+*.snupkg
+
+# Tests, exports and runtime data
+artifacts/
 coverage/
-
-# =========================
-# Docker
-# =========================
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+identities.jsonl
+identities-*.jsonl
+profiles.jsonl
+profiles-*.jsonl
+.backups/
+*.bak
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 mongo-data/
+mongo-auth-rs-data/
+mssql-data/
+rabbit-data/
 *.pid
-
-# =========================
-# IDE / Editor
-# =========================
-.vscode/
-.idea/
-*.swp
-
-# =========================
-# Temp files
-# =========================
 tmp/
 temp/
 
-# =========================
-# Generated services (optional)
-# =========================
-services/*/node_modules/
-services/*/.env
+# Editors and operating systems
+.vs/
+.vscode/
+.idea/
+*.swp
+*.user
+*.suo
+*.sln.docstates
+*.DotSettings.user
+*.userosscache
+.DS_Store
+Thumbs.db

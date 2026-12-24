@@ -1,0 +1,14 @@
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/.env
+**/.env.*
+**/.secrets
+**/*.log
+.git
+.vs
+artifacts
+tests
+tools
+docs
