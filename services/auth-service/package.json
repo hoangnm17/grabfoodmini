@@ -1,25 +1,36 @@
 {
   "name": "auth-service",
   "version": "1.0.0",
-  "main": "app.js",
+  "main": "dist/services/auth-service/src/main.js",
   "scripts": {
-    "start": "node app.js",
-    "dev": "nodemon app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node dist/services/auth-service/src/main.js",
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -w -p tsconfig.json"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "bcrypt": "^6.0.0",
-    "dotenv": "^17.4.2",
-    "express": "^5.2.1",
-    "express-validator": "^7.3.2",
-    "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.4.1"
+    "@nestjs/common": "11.2.8",
+    "@nestjs/core": "11.2.8",
+    "@nestjs/platform-express": "11.2.8",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "bcrypt": "6.0.0",
+    "dotenv": "17.4.2",
+    "amqplib": "0.10.9",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "jsonwebtoken": "9.0.3",
+    "mongoose": "9.11.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "typescript": "5.9.3",
+    "@types/node": "22.19.15",
+    "@types/bcrypt": "6.0.0",
+    "@types/jsonwebtoken": "9.0.10",
+    "@types/amqplib": "0.10.8",
+    "@types/express": "5.0.6"
   }
 }
